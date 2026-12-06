@@ -57,14 +57,13 @@ section.panel:has(#asset-table) { padding: 18px 18px; }
 .accent-teal { color: var(--teal); font-weight: 650; }
 .accent-bronze { color: var(--bronze); font-weight: 650; }
 
-/* 02_market html legend, sits just under the plot */
+/* 03_spy_line html legend, sits above the plot at the top left */
 .spy-legend { display: flex; align-items: center; gap: 18px;
-  margin: 8px 0 0; padding: 0 4px; font-size: 0.85rem; color: var(--ink); }
+  margin: 0 0 6px; padding: 0 4px; font-size: 0.85rem; color: var(--ink); }
 .spy-legend .li { display: inline-flex; align-items: center; gap: 7px; }
 .spy-legend .sw { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
-.spy-legend .sw.line { background: #0f766e; }
-.spy-legend .sw.dash { background: repeating-linear-gradient(90deg, #1e3a5f 0 6px, transparent 6px 10px); }
-.spy-legend .sw.dot { width: 8px; height: 8px; border-radius: 50%; background: #a16207; opacity: 0.6; }
+.spy-legend .sw.line { background: #1e3a5f; }
+.spy-legend .sw.dash { background: repeating-linear-gradient(90deg, #0f766e 0 2px, transparent 2px 6px); }
 
 /* Plotly hover pop-ups: white background, thin black border (every chart) */
 .plotly .hoverlayer .hovertext {
@@ -170,7 +169,7 @@ body.presenting #stage { display: block; }
   <div class="page"><header class="masthead">AI Trading System</header>
   <section class="panel" id="panel-00">
     <h2>Trading System</h2>
-<p class="sub">AI trading system · today is <strong class="accent-teal">2026-11-11</strong></p>
+<p class="sub">AI trading system · today is <strong class="accent-teal">2026-12-05</strong></p>
 <table class="settings">
   <tr><th>Bar size</th><td>daily</td></tr>
   <tr><th>Data</th><td>2020-07-01 to 2026-10-23, Yahoo Finance, split- and dividend-adjusted</td></tr>
@@ -337,13 +336,14 @@ body.presenting #stage { display: block; }
   </section>
   <section class="panel" id="panel-03">
     <h2>SPY and its 200-day line</h2>
-<p class="sub" id="spy-sub">The market ticker. The shaded band is the training window; darker shading marks downtrend days. The chart shows the full series for context — every study measure is computed on the training window only (the <code>in_training</code> flag marks it).</p>
+<p class="sub" id="spy-sub">The market ticker. The warm band is the training window; the darker tan vertical bands are downtrend days. The chart shows the full series for context &mdash; all 1,388 bars from 2021-04-16 to 2026-10-23 &mdash; so drag the range slider under the plot to zoom &mdash; every study measure is computed on the training window only (the <code>in_training</code> flag marks it).</p>
 
-<div id="spy-chart" class="spy-wrap"></div>
-<div class="spy-legend">
-  <span class="li"><i class="sw line"></i>SPY close</span>
-  <span class="li"><i class="sw dash"></i>200-day line</span>
-  <span class="li"><i class="sw dot"></i>downtrend days</span>
+<div class="spy-wrap">
+  <div class="spy-legend">
+    <span class="li"><i class="sw line"></i>SPY close</span>
+    <span class="li"><i class="sw dash"></i>200-day line</span>
+  </div>
+  <div id="spy-chart"></div>
 </div>
 
 <script>
@@ -7307,10 +7307,10 @@ body.presenting #stage { display: block; }
  "downtrend_days_in_training": 220
 };
   document.getElementById("spy-sub").innerHTML =
-    "Training window " + D.training_window[0] + " \u2192 " + D.training_window[1]
+    "Training window " + D.training_window[0] + " &rarr; " + D.training_window[1]
     + ": <b>" + D.bars_in_training + "</b> trading days, of which <b>"
     + D.downtrend_days_in_training + "</b> are downtrend days (the previous close was below the previous day's line)"
-    + " &middot; hover the chart for the values on any day";
+    + " &middot; shaded days are downtrend days &middot; hover the chart for the values on any day";
 
   var dates = D.dates;
   var close = D.close;
@@ -7318,10 +7318,10 @@ body.presenting #stage { display: block; }
   var up = D.uptrend;
   var inTr = D.in_training;
 
-  // downtrend-day markers within the training window (shaded dots)
-  var downPts = [];
+  // one row of hover data per bar: 200-day line value and the day's label
+  var hover = [];
   for (var i = 0; i < dates.length; i++) {
-    if (inTr[i] && !up[i]) downPts.push([dates[i], close[i]]);
+    hover.push([line[i], up[i] ? "uptrend" : "downtrend"]);
   }
 
   var traces = [
@@ -7329,63 +7329,88 @@ body.presenting #stage { display: block; }
       type: "scatter", x: dates, y: close,
       mode: "lines",
       name: "SPY close",
-      line: { color: "#0f766e", width: 2 },
-      hovertemplate: "%{x}<br>SPY close: <b>%{y:,.2f}</b><extra></extra>"
+      line: { color: "#1e3a5f", width: 1.2, shape: "linear" },
+      customdata: hover,
+      hovertemplate: "%{x|%b %-d, %Y}<br>SPY close: %{y:,.2f}<br>"
+        + "200-day line: %{customdata[0]:,.2f}<br>"
+        + "day - %{customdata[1]}<extra></extra>"
     },
     {
       type: "scatter", x: dates, y: line,
       mode: "lines",
       name: "200-day line",
-      line: { color: "#1e3a5f", width: 1.4, dash: "dash" },
-      hovertemplate: "%{x}<br>200-day line: <b>%{y:,.2f}</b><extra></extra>"
-    },
-    {
-      type: "scatter", x: downPts.map(function (p) { return p[0]; }),
-      y: downPts.map(function (p) { return p[1]; }),
-      mode: "markers",
-      name: "downtrend days",
-      marker: { size: 3, color: "rgba(161, 98, 7, 0.55)" },
-      hovertemplate: "%{x}<br>downtrend day<br>SPY close: <b>%{y:,.2f}</b><extra></extra>"
+      line: { color: "#0f766e", width: 1.7, dash: "dot" },
+      hoverinfo: "skip"
     }
   ];
 
-  var y0 = Math.min.apply(null, close), y1 = Math.max.apply(null, close);
-  var pad = (y1 - y0) * 0.06;
+  // training window: warm tan/beige band behind everything
+  var shapes = [{
+    type: "rect",
+    x0: D.training_window[0], x1: D.training_window[1],
+    y0: 0, y1: 1, xref: "x", yref: "paper",
+    fillcolor: "rgba(247, 238, 228, 0.38)",
+    line: { width: 0 }, layer: "below"
+  }];
+  // every downtrend day: full-height shaded vertical band
+  for (var j = 0; j < dates.length; j++) {
+    if (up[j]) continue;
+    var x0 = dates[j];
+    var x1 = (j + 1 < dates.length) ? dates[j + 1] : dates[j];
+    shapes.push({
+      type: "rect",
+      x0: x0, x1: x1,
+      y0: 0, y1: 1, xref: "x", yref: "paper",
+      fillcolor: "rgba(247, 238, 228, 0.95)",
+      line: { width: 0 }, layer: "below"
+    });
+  }
 
   var layout = {
-    margin: { l: 58, r: 18, t: 14, b: 34 },
-    width: null, height: 415,
+    margin: { l: 62, r: 24, t: 34, b: 46 },
+    width: null, height: 470,
     xaxis: {
-      gridcolor: "rgba(15, 118, 110, 0.10)",
+      gridcolor: "rgba(30, 58, 95, 0.08)",
+      gridwidth: 1,
       zeroline: false,
+      showline: false,
+      tick0: "2022-01-01",
+      dtick: "M6",
+      ticklabelmode: "instant",
       tickformat: "%b %Y",
-      rangeslider: { visible: false }
+      rangeslider: {
+        visible: true,
+        thickness: 0.12,
+        bgcolor: "rgba(255, 255, 255, 0.7)",
+        bordercolor: "rgba(30, 58, 95, 0.18)",
+        borderwidth: 1
+      }
     },
     yaxis: {
-      gridcolor: "rgba(15, 118, 110, 0.10)",
+      gridcolor: "rgba(30, 58, 95, 0.08)",
+      gridwidth: 1,
       zeroline: false,
-      range: [y0 - pad, y1 + pad],
-      separatethousands: true
+      showline: false,
+      separatethousands: true,
+      tickformat: ",.0f"
     },
     paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: "rgba(240, 246, 248, 0.35)",
-    font: { family: "Segoe UI, Helvetica, Arial, sans-serif", size: 12, color: "#111" },
+    plot_bgcolor: "rgba(255, 255, 255, 0.75)",
+    font: { family: "Segoe UI, Helvetica, Arial, sans-serif", size: 12, color: "#1f2933" },
+    hovermode: "x",
     showlegend: false,
-    shapes: [{
-      type: "rect",
-      x0: D.training_window[0], x1: D.training_window[1],
-      y0: 0, y1: 1, xref: "x", yref: "paper",
-      fillcolor: "rgba(30, 58, 95, 0.055)",
-      line: { width: 0 }, layer: "below"
-    }]
+    shapes: shapes
   };
-
 
   var el = document.getElementById("spy-chart");
   var w = el.clientWidth || el.parentElement.clientWidth || 1100;
   layout.width = w;
-  el.style.width =  "100%";
-  Plotly.newPlot("spy-chart", traces, layout, { responsive: true, displayModeBar: 'hover' });
+  el.style.width = "100%";
+  Plotly.newPlot("spy-chart", traces, layout, {
+    responsive: true,
+    displayModeBar: false,
+    displaylogo: false
+  });
 
   window.addEventListener("resize", function () {
     var nw = document.getElementById("spy-chart").clientWidth;
@@ -18449,7 +18474,7 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
   }
 </style>
   </section>
-  <footer class="colophon">built 2026-11-11 13:43:15 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-05 20:46:32 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
