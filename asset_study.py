@@ -82,6 +82,26 @@ def ann_on_market_down(close: pd.Series, down_set: set) -> float | None:
     return ann_ret(close, m)
 
 
+def same_dip_row(ticker: str, group: str, close: pd.Series) -> dict:
+    """Same dip, different line: the SNAPS BACK excess return on each side.
+
+    The event set is exactly ``labels.snaps_back`` (RSI(2) below 10, per-side
+    5-day gap, next 5 days ending inside the training window, baseline = the
+    average of every 5-day return inside the window). Signal logic lives only
+    in ``src/labels.py``; this row just measures it per side.
+    """
+    c = close.dropna()
+    row: dict = {"ticker": ticker, "group": group}
+    counts = []
+    for name in ("above", "below"):
+        sb = L.snaps_back(c, LINE, TRAIN, side=name, holding_bars=5)
+        counts.append(sb.events)
+        row[name + "_pct"] = None if sb.excess is None else round(sb.excess * 100, 3)
+        row[name + "_n"] = sb.events
+    row["n_events"] = sum(counts)
+    return row
+
+
 def main() -> None:
     closes = D.load_all(
         D.STUDY_TICKERS
@@ -270,56 +290,25 @@ def main() -> None:
         json.dumps(calm_wild, indent=1), encoding="utf-8"
     )
 
-    # same dip, different line: RSI(2) below 10 on a training day -> average
-    # next-5-bar return minus the window's average, above vs below the line.
+    # same dip, different line: RSI(2) below 10 -> average next-5-bar return
+    # minus the window's average, above vs below the line. This is exactly the
+    # SNAPS BACK event set in src/labels.py (same code path the quarterly
+    # re-pick uses), measured separately above and below the line.
     sd_groups = {"Stock indices", "Bonds", "Metals", "Cash"}
-
-    def same_dip_row(r):
-        t = r["ticker"]
-        c = closes[t].dropna()
-        line = L.sma(c, LINE)
-        rsi2 = L.wilder_rsi2(c)
-        fwd5 = c.pct_change(5).shift(-5)  # 5-bar move starting at day t
-
-        # window's average daily return, scaled to the same 5-bar horizon
-        r_all = c.pct_change().to_numpy()
-        m_win = _in_window(c.index, W0, W1)
-        base5 = (
-            float(np.nanmean(r_all[m_win])) * 5
-            if np.isfinite(r_all[m_win]).any()
-            else 0.0
-        )
-
-        above_vals, below_vals = [], []
-        n_events = 0
-        last_hit = -99
-        for i in range(len(c)):
-            if not (W0 <= c.index[i] <= W1):
-                continue
-            if not (np.isfinite(rsi2.iloc[i]) and rsi2.iloc[i] < 10):
-                continue
-            if not (np.isfinite(line.iloc[i]) and np.isfinite(fwd5.iloc[i])):
-                continue
-            # count each dip episode once: only the first day of a run of
-            # consecutive RSI(2) < 10 days (a dip spans several days; don't
-            # double-count them)
-            if i - last_hit > 1:
-                n_events += 1
-                (above_vals if c.iloc[i] > line.iloc[i] else below_vals).append(
-                    float(fwd5.iloc[i]) - base5
-                )
-            last_hit = i
-
-        row = {"ticker": t, "group": r["group"], "n_events": n_events}
-        for name, vals in (("above", above_vals), ("below", below_vals)):
-            row[name + "_pct"] = round(float(np.mean(vals)) * 100, 3) if vals else None
-            row[name + "_n"] = len(vals)
-        return row
 
     same_dip = {
         "training_window": [str(W0.date()), str(W1.date())],
-        "rule": "RSI(2) dip episode (first day of a run of RSI(2) below 10): average next-5-bar return minus the window's average, above vs below the 200-day line",
-        "rows": [same_dip_row(r) for r in rows if r["group"] in sd_groups],
+        "rule": (
+            "RSI(2) below 10 (SNAPS BACK event set: each qualifying close, kept at "
+            "least 5 days after the previous kept event, whose next 5 days end "
+            "inside the window): average next-5-bar return minus the average of "
+            "every 5-day return inside the window, above vs below the 200-day line"
+        ),
+        "rows": [
+            same_dip_row(r["ticker"], r["group"], closes[r["ticker"]].dropna())
+            for r in rows
+            if r["group"] in sd_groups
+        ],
     }
     (out / "same_dip.json").write_text(json.dumps(same_dip, indent=1), encoding="utf-8")
 
