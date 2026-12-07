@@ -46,6 +46,7 @@ These are the lines to change for a different market. Every prompt reads them fr
 ## The system
 - The rules the bot trades live in config/system.yaml. The core is whatever that file names: an engine, a safe asset and a line length. Cash means the cash ticker.
 - The backtest and the bot import the same signal code from src/signals.py. Signal logic never lives in two places.
+- Study charts keep the same rule: every study chart routes its event rules, baselines and windows through the shared signal library (src/labels.py / src/signals.py) instead of re-implementing them locally, and each study that derives from a shared rule carries a test proving it.
 - The rules do the trading. AI judgment can only give the core a call of hold, the engine, the safe asset or cash, for 5, 10 or 20 days, and never touches the sleeves. Every call is saved the moment it comes back and never edited, and a live call only counts from the first open after it was saved.
 - Paper trading only unless I say live in writing.
 - Never open, print or log the .env file or any key.
