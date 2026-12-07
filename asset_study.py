@@ -60,13 +60,13 @@ def _in_window(idx, w0, w1) -> np.ndarray:
 
 
 def ann_ret(close: pd.Series, mask: np.ndarray | pd.Series) -> float | None:
-    """Annualized return of a set of days: mean close-to-close return times bars per year."""
-    ret = close.pct_change().to_numpy()
-    r = np.where(np.isfinite(ret), ret, np.nan)
+    """Annualized return of a set of days, per "What words mean".
+
+    Delegates to ``labels.annualized_return_of_days`` so that rule lives in
+    exactly one place; this helper only adapts the mask.
+    """
     m = mask.to_numpy() if isinstance(mask, pd.Series) else np.asarray(mask)
-    if not np.isfinite(r[m]).any():
-        return None
-    return float(np.nanmean(r[m]) * BARS_PER_YEAR)
+    return L.annualized_return_of_days(close, pd.Series(m, index=close.index))
 
 
 def market_downtrend_days(market: pd.Series) -> set:
@@ -100,6 +100,35 @@ def same_dip_row(ticker: str, group: str, close: pd.Series) -> dict:
         row[name + "_n"] = sb.events
     row["n_events"] = sum(counts)
     return row
+
+
+def spy_line_row(market_close: pd.Series) -> dict:
+    """Daily SPY series for the dashboard "SPY and its 200-day line" section.
+
+    Display only — shows the full series so the training-window shading reads
+    in context (the 200-day line needs warm-up bars before the window too);
+    each row is flagged `in_training` and no measure is computed from
+    post-training data. The 200-day line is ``L.sma`` and the uptrend flag is
+    ``L.uptrend_days`` — the shared definitions, never local re-implementations.
+    """
+    spy = market_close
+    spy_line = L.sma(spy, LINE)  # the 200-day line, shared definition
+    up_mask = L.uptrend_days(spy, LINE).fillna(False)
+    valid = spy_line.notna()
+    in_train_mask = pd.Series((spy.index >= W0) & (spy.index <= W1), index=spy.index)
+    dates = [d.strftime("%Y-%m-%d") for d in spy.index[valid]]
+    return {
+        "dates": dates,
+        "close": [round(float(v), 2) for v in spy[valid].to_list()],
+        "line": [round(float(v), 2) for v in spy_line[valid].to_list()],
+        "uptrend": [bool(b) for b in up_mask[valid].to_list()],
+        "in_training": [bool(b) for b in in_train_mask[valid].to_list()],
+        "training_window": [str(W0.date()), str(W1.date())],
+        "bars_in_training": int(in_train_mask.sum()),
+        "downtrend_days_in_training": int(
+            (in_train_mask & ~up_mask.fillna(False)).sum()
+        ),
+    }
 
 
 def main() -> None:
@@ -236,29 +265,9 @@ def main() -> None:
     full_corr.to_csv(out / "correlations.csv")
 
     # daily SPY series for the dashboard "SPY and its 200-day line" section:
-    # display only — shows the full series so the training-window shading reads
-    # in context (the 200-day line needs warm-up bars before the window too);
-    # each row is flagged `in_training` and no measure is computed from
-    # post-training data. Uptrend day = previous close above previous day's
-    # line (L.uptrend_days, the shared definition).
-    spy = market
-    spy_line = spy.rolling(LINE, min_periods=LINE).mean()
-    up_mask = L.uptrend_days(spy, LINE).fillna(False)
-    valid = spy_line.notna()
-    in_train_mask = pd.Series((spy.index >= W0) & (spy.index <= W1), index=spy.index)
-    dates = [d.strftime("%Y-%m-%d") for d in spy.index[valid]]
-    spy_plot = {
-        "dates": dates,
-        "close": [round(float(v), 2) for v in spy[valid].to_list()],
-        "line": [round(float(v), 2) for v in spy_line[valid].to_list()],
-        "uptrend": [bool(b) for b in up_mask[valid].to_list()],
-        "in_training": [bool(b) for b in in_train_mask[valid].to_list()],
-        "training_window": [str(W0.date()), str(W1.date())],
-        "bars_in_training": int(in_train_mask.sum()),
-        "downtrend_days_in_training": int(
-            (in_train_mask & ~up_mask.fillna(False)).sum()
-        ),
-    }
+    # the 200-day line (L.sma) and uptrend flag (L.uptrend_days) are the
+    # shared definitions; see spy_line_row.
+    spy_plot = spy_line_row(market)
     (out / "spy_line.json").write_text(json.dumps(spy_plot, indent=1), encoding="utf-8")
 
     # calm vs wild daily move sizes (stock indices, bonds, metals) -> bar chart
