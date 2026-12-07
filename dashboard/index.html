@@ -169,7 +169,7 @@ body.presenting #stage { display: block; }
   <div class="page"><header class="masthead">AI Trading System</header>
   <section class="panel" id="panel-00">
     <h2>Trading System</h2>
-<p class="sub">AI trading system · today is <strong class="accent-teal">2026-12-05</strong></p>
+<p class="sub">AI trading system · today is <strong class="accent-teal">2026-12-06</strong></p>
 <table class="settings">
   <tr><th>Bar size</th><td>daily</td></tr>
   <tr><th>Data</th><td>2020-07-01 to 2026-10-23, Yahoo Finance, split- and dividend-adjusted</td></tr>
@@ -7423,9 +7423,10 @@ body.presenting #stage { display: block; }
     <section id="same-dip">
   <h2>Same Dip</h2>
   <p class="sub">
-    RSI(2) below 10: the average next-5-day return, minus the window&#39;s average, split by
-    whether the price was <b>above</b> or <b>below</b> its 200-day line. Training window
-    only.
+    RSI(2) below 10 (each qualifying close, kept at least 5 days after the previous one,
+    whose next 5 days still end inside the window): the average next-5-day return, minus the
+    average of every 5-day return inside the window, split by whether the price was
+    <b>above</b> or <b>below</b> its 200-day line. Training window only.
     <span class="leg">
       <span class="li"><i class="sw above"></i>above the line</span>
       <span class="li"><i class="sw below"></i>below the line</span>
@@ -7440,97 +7441,97 @@ body.presenting #stage { display: block; }
   "2022-01-03",
   "2024-12-31"
  ],
- "rule": "RSI(2) dip episode (first day of a run of RSI(2) below 10): average next-5-bar return minus the window's average, above vs below the 200-day line",
+ "rule": "RSI(2) below 10 (SNAPS BACK event set: each qualifying close, kept at least 5 days after the previous kept event, whose next 5 days end inside the window): average next-5-bar return minus the average of every 5-day return inside the window, above vs below the 200-day line",
  "rows": [
   {
    "ticker": "SPY",
    "group": "Stock indices",
-   "n_events": 47,
-   "above_pct": 0.728,
-   "above_n": 27,
-   "below_pct": 0.659,
-   "below_n": 20
+   "above_pct": 0.694,
+   "above_n": 25,
+   "below_pct": 0.61,
+   "below_n": 18,
+   "n_events": 43
   },
   {
    "ticker": "QQQ",
    "group": "Stock indices",
-   "n_events": 41,
-   "above_pct": 0.766,
-   "above_n": 25,
-   "below_pct": -0.341,
-   "below_n": 16
+   "above_pct": 0.662,
+   "above_n": 23,
+   "below_pct": -0.829,
+   "below_n": 17,
+   "n_events": 40
   },
   {
    "ticker": "IWM",
    "group": "Stock indices",
-   "n_events": 42,
-   "above_pct": 0.121,
-   "above_n": 19,
-   "below_pct": -0.119,
-   "below_n": 23
+   "above_pct": 0.106,
+   "above_n": 17,
+   "below_pct": -0.527,
+   "below_n": 22,
+   "n_events": 39
   },
   {
    "ticker": "DIA",
    "group": "Stock indices",
-   "n_events": 45,
-   "above_pct": 0.278,
-   "above_n": 32,
-   "below_pct": -0.816,
-   "below_n": 13
+   "above_pct": 0.319,
+   "above_n": 31,
+   "below_pct": -0.973,
+   "below_n": 14,
+   "n_events": 45
   },
   {
    "ticker": "TLT",
    "group": "Bonds",
-   "n_events": 57,
-   "above_pct": -0.066,
+   "above_pct": -0.164,
    "above_n": 9,
-   "below_pct": -0.151,
-   "below_n": 48
+   "below_pct": 0.023,
+   "below_n": 43,
+   "n_events": 52
   },
   {
    "ticker": "IEF",
    "group": "Bonds",
-   "n_events": 56,
-   "above_pct": 0.061,
-   "above_n": 17,
-   "below_pct": -0.098,
-   "below_n": 39
+   "above_pct": 0.037,
+   "above_n": 15,
+   "below_pct": 0.023,
+   "below_n": 36,
+   "n_events": 51
   },
   {
    "ticker": "SHY",
    "group": "Bonds",
-   "n_events": 37,
-   "above_pct": 0.106,
+   "above_pct": 0.11,
    "above_n": 14,
-   "below_pct": -0.116,
-   "below_n": 23
+   "below_pct": -0.034,
+   "below_n": 22,
+   "n_events": 36
   },
   {
    "ticker": "SGOV",
    "group": "Cash",
-   "n_events": 6,
    "above_pct": -0.054,
    "above_n": 6,
    "below_pct": null,
-   "below_n": 0
+   "below_n": 0,
+   "n_events": 6
   },
   {
    "ticker": "GLD",
    "group": "Metals",
-   "n_events": 42,
-   "above_pct": -0.055,
-   "above_n": 28,
-   "below_pct": -0.4,
-   "below_n": 14
+   "above_pct": 0.015,
+   "above_n": 26,
+   "below_pct": -0.344,
+   "below_n": 16,
+   "n_events": 42
   },
   {
    "ticker": "SLV",
    "group": "Metals",
-   "n_events": 49,
-   "above_pct": -1.075,
-   "above_n": 26,
-   "below_pct": 0.856,
-   "below_n": 23
+   "above_pct": -1.019,
+   "above_n": 23,
+   "below_pct": 0.544,
+   "below_n": 28,
+   "n_events": 51
   }
  ]
 };
@@ -7555,7 +7556,8 @@ body.presenting #stage { display: block; }
       return [
         "<b>" + cats[i] + "</b>",
         "above the line:  " + p(r.above_pct) + "  (" + r.above_n + " dips)",
-        "below the line:  " + p(r.below_pct) + "  (" + r.below_n + " dips)"
+        "below the line:  " + p(r.below_pct) + "  (" + r.below_n + " dips)",
+        "5-day gap between dips, next 5 days inside the window"
       ].join("<br>");
     }
     const hoverArr = cats.map((t, i) => hoverText(i));
@@ -18474,7 +18476,7 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
   }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-05 20:46:32 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-07 02:29:29 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>

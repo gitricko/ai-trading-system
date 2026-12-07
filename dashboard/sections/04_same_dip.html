@@ -1,9 +1,10 @@
 <section id="same-dip">
   <h2>Same Dip</h2>
   <p class="sub">
-    RSI(2) below 10: the average next-5-day return, minus the window&#39;s average, split by
-    whether the price was <b>above</b> or <b>below</b> its 200-day line. Training window
-    only.
+    RSI(2) below 10 (each qualifying close, kept at least 5 days after the previous one,
+    whose next 5 days still end inside the window): the average next-5-day return, minus the
+    average of every 5-day return inside the window, split by whether the price was
+    <b>above</b> or <b>below</b> its 200-day line. Training window only.
     <span class="leg">
       <span class="li"><i class="sw above"></i>above the line</span>
       <span class="li"><i class="sw below"></i>below the line</span>
@@ -35,7 +36,8 @@
       return [
         "<b>" + cats[i] + "</b>",
         "above the line:  " + p(r.above_pct) + "  (" + r.above_n + " dips)",
-        "below the line:  " + p(r.below_pct) + "  (" + r.below_n + " dips)"
+        "below the line:  " + p(r.below_pct) + "  (" + r.below_n + " dips)",
+        "5-day gap between dips, next 5 days inside the window"
       ].join("<br>");
     }
     const hoverArr = cats.map((t, i) => hoverText(i));
