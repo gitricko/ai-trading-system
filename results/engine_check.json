@@ -59,11 +59,11 @@
       ],
       "n_bars": 753,
       "trades": 14,
-      "total_return": 0.3376763926232502,
-      "annualized_return": 0.10226195490441037,
-      "max_drawdown": 0.11524483282886745,
-      "return_per_drawdown": 0.8873452491901657,
-      "end_equity": 133767.639262325
+      "total_return": 0.33767619300851015,
+      "annualized_return": 0.10226189985762657,
+      "max_drawdown": 0.1152446084008604,
+      "return_per_drawdown": 0.8873464995596541,
+      "end_equity": 133767.61930085102
     }
   ],
   "all_passed": true

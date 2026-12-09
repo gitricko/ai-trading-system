@@ -24,7 +24,7 @@ Build the backtester and check it on fake data, before any real result goes thro
 
 5. If a check fails, fix the backtester and run all three again. Save `results/engine_check.json` with each check, its pass range, its result and pass or fail.
 
-### Dashboard section `02_engine`:
+### Dashboard section `06_engine`:
 
 The planted edge, with the strategy's equity on the fake prices and the average trade against its pass range; pure noise, the same way; and the cheating signal, showing it was stopped and the real switch got through.
 
