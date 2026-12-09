@@ -157,7 +157,7 @@
     width: safeWidth(),
     height: 280,
     margin: { l: 50, r: 20, t: 30, b: 50 },
-    yaxis: { title: "Ann return on QQQ downtrend %", gridcolor: "rgba(185,85,32,0.15)", zerolinecolor: "rgba(185,85,32,0.3)" },
+    yaxis: { title: "Ann return on " + EN + " downtrend %", gridcolor: "rgba(185,85,32,0.15)", zerolinecolor: "rgba(185,85,32,0.3)" },
     xaxis: { tickfont: { size: 12 } },
     font: FONT,
     bargap: 0.4,
@@ -169,7 +169,7 @@
   // Caption for safe asset chart
   var pickedSafe = safeData.find(function(r) { return r.selected; });
   document.getElementById("safe-caption").innerHTML =
-    "Annualized return on QQQ's downtrend days, training window · correlation with QQQ must be below 0.5 · dashed line is " + (cashLevel ? cashLevel.ticker : "SGOV") + " · picked: " + (pickedSafe ? pickedSafe.ticker : "—");
+    "Annualized return on " + EN + "'s downtrend days, training window · correlation with " + EN + " must be below 0.5 · dashed line is " + (cashLevel ? cashLevel.ticker : "SGOV") + " · picked: " + (pickedSafe ? pickedSafe.ticker : "—");
 
   // --- Step 4 neighbors grouped bar chart (fixed width + resize reflow) ---
   var N = D.steps.step4_neighbors.neighbors;
