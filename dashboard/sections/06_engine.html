@@ -131,7 +131,14 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
         return m + " / " + s + ", " + line + "-day line, data to " + end;
       },
       shouldBe: "gets through",
-      was: function (c) { return c.guard_let_through === false ? "blocked" : "got through"; },
+      was: function (c) {
+        if (c.guard_let_through === true) return "got through";
+        if (c.guard_let_through === false) return "blocked";
+        // Results predate guard_let_through: a recorded guard error means the
+        // guard stopped the real signal; with neither field, don't assume it
+        // got through (an older FAIL must never read "got through").
+        return c.error ? "blocked" : "unknown";
+      },
     },
   ];
 
