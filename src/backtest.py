@@ -22,6 +22,8 @@ that day, and compares with the signal computed from the full history. If
 any differ, it stops with the error ``"signal uses future data"``. A signal
 that passed is not checked again unless its code changes: the check is
 cached on a hash of the signal's source plus the shape of the bars.
+``guard_report`` measures those same 30 days without enforcing, reporting how
+many were checked and how many differed, for the verification dashboard.
 """
 
 from __future__ import annotations
@@ -174,6 +176,14 @@ def _decisions(full, trunc) -> bool:
     return set(a) == set(b)
 
 
+def _guard_days(n: int) -> np.ndarray:
+    """The guard's day sample: 30 unique days drawn from ``[5, n)`` with seed
+    7, ascending. Shared by the enforcing guard (:func:`check_signal`) and the
+    read-only report (:func:`guard_report`) so both measure the *same* days."""
+    rng = np.random.default_rng(_GUARD_SEED)
+    return np.sort(rng.choice(np.arange(5, n), size=_GUARD_DAYS, replace=False))
+
+
 def check_signal(sig, bars: Bars) -> None:
     """Verify ``sig`` does not read future data on a slice of ``bars``.
 
@@ -192,9 +202,7 @@ def check_signal(sig, bars: Bars) -> None:
         _PASS_CACHE[key] = True
         return
 
-    rng = np.random.default_rng(_GUARD_SEED)
-    days = np.sort(rng.choice(np.arange(5, n), size=_GUARD_DAYS, replace=False))
-    for t in days:
+    for t in _guard_days(n):
         full = sig(bars, int(t))
         try:
             truncated = sig(
@@ -224,6 +232,54 @@ def check_signal(sig, bars: Bars) -> None:
             _PASS_CACHE[key] = False
             raise LookupError("signal uses future data")
     _PASS_CACHE[key] = True
+
+
+def guard_report(sig, bars: Bars) -> dict:
+    """Read-only twin of the look-ahead guard: report what the guard's own 30
+    sampled days (seed 7) turn out, *without* raising.
+
+    For each sampled day it re-computes the signal two ways -- on the full
+    history and on the data truncated to that day -- and counts a day as
+    "differed" when the two decisions disagree (:func:`_decisions`) or when the
+    truncated call cannot run without future bars. That is exactly what the
+    enforcing :func:`check_signal` rejects; this draws the same days
+    (:func:`_guard_days`) and uses the same comparison, it just measures
+    instead of enforcing. It neither reads nor writes the guard's pass cache,
+    so the same signal can always be measured.
+
+    Returns ``{"checked": bool, "days_checked": int, "days_differed": int}``.
+    """
+    n = len(bars)
+    if n < _GUARD_DAYS + 5:
+        # Same short-series skip the guard uses: nothing meaningful was checked.
+        return {"checked": False, "days_checked": 0, "days_differed": 0}
+    days_checked = 0
+    days_differed = 0
+    for t in _guard_days(n):
+        days_checked += 1
+        full = sig(bars, int(t))
+        try:
+            truncated = sig(
+                Bars(
+                    open=bars.open.iloc[: t + 1],
+                    high=bars.high.iloc[: t + 1],
+                    low=bars.low.iloc[: t + 1],
+                    close=bars.close.iloc[: t + 1],
+                ),
+                int(t),
+            )
+        except Exception:  # noqa: BLE001  a truncated-only crash IS a differed day
+            # A signal that only runs on the full history is reaching forward;
+            # the guard treats that crash as a differed day (see check_signal).
+            days_differed += 1
+            continue
+        if not _decisions(full, truncated):
+            days_differed += 1
+    return {
+        "checked": True,
+        "days_checked": days_checked,
+        "days_differed": days_differed,
+    }
 
 
 # ---------------------------------------------------------------------------

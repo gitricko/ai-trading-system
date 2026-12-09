@@ -163,14 +163,21 @@ def check_cheating_signal_caught() -> dict:
             )
         return None
 
+    # Read-only measurement of the guard's own 30 sampled days (seed 7): how
+    # many the truncated signal diverges on. Reported for the guard table.
+    gr = B.guard_report(cheating, bars)
+    counts = {"days_checked": gr["days_checked"], "days_differed": gr["days_differed"]}
+
     try:
         B.check_signal(cheating, bars)
         return {
             "name": "cheating_signal_caught",
             "kind": "look-ahead guard check",
             "description": "a signal that reads the next bar's close must be stopped with 'signal uses future data'.",
+            "seed": SEED_EDGE,
             "passed": False,
             "error": "guard let a future-reading signal through (no error raised)",
+            **counts,
         }
     except LookupError as e:
         msg = str(e)
@@ -178,8 +185,10 @@ def check_cheating_signal_caught() -> dict:
             "name": "cheating_signal_caught",
             "kind": "look-ahead guard check",
             "description": "a signal that reads the next bar's close must be stopped with 'signal uses future data'.",
+            "seed": SEED_EDGE,
             "passed": "future data" in msg,
             "error": msg,
+            **counts,
         }
 
 
@@ -209,8 +218,22 @@ def check_trend_switch_passes() -> dict:
         engine=D.MARKET_TICKER,
         safe_asset=D.CASH_TICKER,
     )
+
+    # Descriptive labels + read-only guard measurement (its own 30 sampled
+    # days, seed 7) so the guard table can say what each row ran on, how many
+    # days were checked and how many differed. This reports the guard; it never
+    # changes its semantics, seed, window or decision comparison.
+    labels = {
+        "market": D.MARKET_TICKER,
+        "safe": D.CASH_TICKER,
+        "line_length": D.LINE_LENGTH,
+    }
+    gr = B.guard_report(sig, bars)
+    counts = {"days_checked": gr["days_checked"], "days_differed": gr["days_differed"]}
+
     try:
         B.check_signal(sig, bars)
+        guard_let_through = True
     except LookupError as e:
         return {
             "name": "trend_switch_passes",
@@ -218,7 +241,10 @@ def check_trend_switch_passes() -> dict:
             "description": "the real trend switch, market ticker vs cash ticker, 200-day line, "
             "must pass the same guard on the training window.",
             "passed": False,
+            "guard_let_through": False,
             "error": str(e),
+            **labels,
+            **counts,
         }
 
     res = B.backtest(
@@ -255,7 +281,10 @@ def check_trend_switch_passes() -> dict:
         "must pass the same guard on the training window and then run the backtester "
         "to a non-trivial, well-formed result.",
         "passed": bool(passed),
+        "guard_let_through": bool(guard_let_through),
         "problems": problems,
+        **labels,
+        **counts,
         "window": [str(w0), str(w1)],
         "n_bars": len(bars),
         "trades": int(r["trades"]),
@@ -305,6 +334,8 @@ def main() -> int:
             "max_drawdown",
             "end_equity",
             "error",
+            "days_checked",
+            "days_differed",
         ):
             if k in c and c[k] is not None:
                 v = c[k]

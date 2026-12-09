@@ -1,8 +1,36 @@
-<h2>Verification of BackTester via fake-data check</h2>
-<p class="sub">Nothing real goes through the backtester until it passes these ·
-look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on every buy and every sell
-· $100,000 starting money · 1,500 fake bars per run.</p>
+<h2>Verification of the Backtester</h2>
+<p class="sub">Nothing real goes through the backtester until it passes these · cost 0.05% of the
+traded value on every buy and every sell · $100,000 starting money · 1,500 fake bars per run.</p>
 
+<!-- HERO — the look-ahead guard, in the presenter's table shape: one row per
+     guard signal, the expected vs the observed outcome, and how the two turned
+     out across the guard's 30 sampled days. -->
+<div class="guard-block">
+  <div class="guard-head">
+    <h3>Look-ahead guard</h3>
+    <span class="proof-badge" data-outcome="guard">…</span>
+  </div>
+  <p class="guard-caption">The signal on 30 random days (seed 7), using data only up to each day,
+    must match the signal worked out from all the data.</p>
+  <table class="guard-table">
+    <thead>
+      <tr>
+        <th>Signal</th>
+        <th>Run on</th>
+        <th>Should be</th>
+        <th>Was</th>
+        <th class="gd-num">Days checked</th>
+        <th class="gd-num">Days that differed</th>
+        <th class="gd-pill"></th>
+      </tr>
+    </thead>
+    <tbody data-slot="guard-body"></tbody>
+  </table>
+</div>
+
+<!-- OUR EXTRA EVIDENCE — the fake-data pass-band checks the dashboard has
+     always shown. Nothing here is dropped; it just sits below the guard. -->
+<h3 class="evidence-heading">Backtester on fake data</h3>
 <div class="proof-grid">
 
   <div class="proof-card" id="pc-edge">
@@ -31,27 +59,17 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
     <div class="proof-note" data-slot="noise-note"></div>
   </div>
 
-  <div class="proof-card proofs" id="pc-guard">
-    <div class="proof-head">
-      <span class="proof-name">Look-ahead guard</span>
-      <span class="proof-badge" data-outcome="guard">…</span>
-    </div>
+</div>
 
-    <div class="guard-line">
-      <span class="guard-target">cheating signal<br><small>reads the next bar's close</small></span>
-      <span class="guard-state" data-outcome="cheat">…</span>
-    </div>
-    <div class="guard-line">
-      <span class="guard-target">real trend switch<br><small>market vs. cash · 200-day line</small></span>
-      <span class="guard-state" data-outcome="real">…</span>
-    </div>
-
-    <table class="settings" id="real-run">
-      <thead><tr><th colspan="2">training-window run — SPY engine, SGOV fallback</th></tr></thead>
-      <tbody data-slot="real-run-body"></tbody>
-    </table>
+<!-- The real-data backtest the real-signal guard row lets through. -->
+<h3 class="evidence-heading">Real-data run</h3>
+<div class="proof-card annual-run" id="pc-realrun">
+  <div class="proof-head">
+    <span class="proof-name">Training window <em class="muted" data-slot="real-run-sub">— engine, safe fallback</em></span>
   </div>
-
+  <table class="settings" id="real-run">
+    <tbody data-slot="real-run-body"></tbody>
+  </table>
 </div>
 
 <script>
@@ -65,11 +83,6 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
     var el = document.querySelector('[data-outcome="' + sel + '"]');
     el.className = "proof-badge " + (state === "pass" ? "pass" : "fail");
     el.textContent = state === "pass" ? "PASS" : "FAIL";
-  }
-  function statePill(sel, ok, okLabel, badLabel) {
-    var el = document.querySelector('[data-outcome="' + sel + '"]');
-    el.className = "guard-state " + (ok ? "ok" : "bad");
-    el.textContent = ok ? (okLabel || "stopped") : (badLabel || "not stopped");
   }
   // A horizontal range marker: the pass band (teal) and the measured average
   // (a dot) on the same axis. Pure CSS — no fake data.
@@ -93,6 +106,61 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
   var edge = byName.planted_edge, noise = byName.pure_noise;
   var cheat = byName.cheating_signal_caught, real = byName.trend_switch_passes;
 
+  // ---- look-ahead guard: one row per guard signal --------------------------
+  // Each row states what the guard SHOULD do, what it actually WAS observed to
+  // do, and how the two turned out across the guard's 30 sampled days.
+  var GUARD_ROWS = [
+    {
+      check: cheat,
+      signal: "Cheating signal",
+      note: "reads the next bar&rsquo;s close",
+      runOn: function (c) {
+        return "planted-edge bars" + (c.seed == null ? "" : " &middot; seed " + c.seed);
+      },
+      shouldBe: "stopped",
+      was: function (c) { return c.passed ? "stopped" : "got through"; },
+    },
+    {
+      check: real,
+      signal: "Real signal",
+      note: "market vs. cash &middot; 200-day line",
+      runOn: function (c) {
+        var m = c.market || "SPY", s = c.safe || "SGOV";
+        var line = c.line_length == null ? 200 : c.line_length;
+        var end = (c.window && c.window.length) ? c.window[c.window.length - 1] : "2024-12-31";
+        return m + " / " + s + ", " + line + "-day line, data to " + end;
+      },
+      shouldBe: "gets through",
+      was: function (c) { return c.guard_let_through === false ? "blocked" : "got through"; },
+    },
+  ];
+
+  function pill(passed) {
+    return '<span class="pass-pill ' + (passed ? "pass" : "fail") + '" title="the verification check ' +
+      (passed ? "passed" : "failed") + '">' + (passed ? "PASS" : "FAIL") + "</span>";
+  }
+
+  var tbody = document.querySelector('[data-slot="guard-body"]');
+  tbody.innerHTML = GUARD_ROWS.map(function (spec) {
+    var c = spec.check;
+    if (!c) {
+      return '<tr><td class="gd-signal"><b>' + spec.signal + "</b></td>" +
+        '<td colspan="6" class="gd-missing">missing from <code>results/engine_check.json</code> — run <code>python3 engine_check.py</code>.</td></tr>';
+    }
+    var passed = !!c.passed;
+    var cells = [
+      '<td class="gd-signal"><b>' + spec.signal + "</b><small>" + spec.note + "</small></td>",
+      "<td class=\"gd-runon\">" + spec.runOn(c) + "</td>",
+      "<td>" + spec.shouldBe + "</td>",
+      '<td class="' + (passed ? "was-ok" : "was-bad") + '">' + spec.was(c) + "</td>",
+      '<td class="gd-num">' + (c.days_checked == null ? "—" : c.days_checked) + "</td>",
+      '<td class="gd-num">' + (c.days_differed == null ? "—" : c.days_differed) + "</td>",
+    ];
+    return "<tr>" + cells.join("") + '<td class="gd-pill">' + pill(passed) + "</td></tr>";
+  }).join("");
+  badge("guard", (cheat && cheat.passed && real && real.passed) ? "pass" : "fail");
+
+  // ---- fake-data pass-band cards ------------------------------------------
   if (edge) {
     badge("edge", edge.passed ? "pass" : "fail");
     document.querySelector('[data-slot="edge-avg"]').textContent = pct(edge.avg_trade);
@@ -103,7 +171,7 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
       "net of the two 0.05% cost legs it lands around 0.9%, inside the band.";
   } else {
     badge("edge", "fail");
-    document.querySelector('[data-slot="edge-note"]').innerHTML = "missing from <code>results/engine_check.json</code> — run <code>python engine_check.py</code>.";
+    document.querySelector('[data-slot="edge-note"]').innerHTML = "missing from <code>results/engine_check.json</code> — run <code>python3 engine_check.py</code>.";
   }
 
   if (noise) {
@@ -116,16 +184,13 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
       "so a flat signal stays near that floor inside the band.";
   } else {
     badge("noise", "fail");
-    document.querySelector('[data-slot="noise-note"]').innerHTML = "missing from <code>results/engine_check.json</code> — run <code>python engine_check.py</code>.";
+    document.querySelector('[data-slot="noise-note"]').innerHTML = "missing from <code>results/engine_check.json</code> — run <code>python3 engine_check.py</code>.";
   }
 
-  if (cheat) statePill("cheat", cheat.passed, "stopped", "not stopped");
-  else statePill("cheat", false, "stopped", "missing");
-  if (real) statePill("real", real.passed, "got through", "blocked");
-  else statePill("real", false, "got through", "missing");
-  badge("guard", (cheat && cheat.passed && real && real.passed) ? "pass" : "fail");
-
+  // ---- training-window run summary ----------------------------------------
   if (real) {
+    var sub = document.querySelector('[data-slot="real-run-sub"]');
+    if (sub && real.market && real.safe) sub.textContent = "— " + real.market + " engine, " + real.safe + " fallback";
     var rows = [
       ["window", (real.window || []).join(" to ")],
       ["bars", real.n_bars == null ? "—" : real.n_bars.toLocaleString("en-US")],
@@ -146,6 +211,34 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
 </script>
 
 <style scoped>
+  .guard-block { margin-bottom: 22px; }
+  .guard-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .guard-head h3 { margin: 0; font-size: 1.1rem; font-weight: 650; color: var(--navy); }
+  .guard-caption { margin: 2px 0 14px; font-size: 0.9rem; color: var(--ink); }
+
+  .guard-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  .guard-table th {
+    text-align: left; padding: 6px 12px; color: var(--navy); font-weight: 650;
+    border-bottom: 2px solid var(--teal); white-space: nowrap;
+  }
+  .guard-table td { padding: 10px 12px; border-bottom: 1px solid rgba(15,118,110,0.18); vertical-align: middle; }
+  .guard-table tbody tr:last-child td { border-bottom: none; }
+  .guard-table .gd-num { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .guard-table .gd-pill, .guard-table th.gd-pill { text-align: right; }
+  .gd-signal { line-height: 1.25; }
+  .gd-signal small { display: block; color: #64748b; font-size: 0.78rem; font-weight: 400; }
+  .gd-runon { color: #334155; }
+  .was-ok { color: var(--teal); font-weight: 600; }
+  .was-bad { color: #b91c1c; font-weight: 600; }
+  .gd-missing { color: #b45309; }
+
+  .pass-pill { font-size: 0.72rem; font-weight: 700; padding: 2px 10px; border-radius: 10px;
+    border: 1px solid; letter-spacing: 0.05em; white-space: nowrap; }
+  .pass-pill.pass { color: #0f766e; border-color: #0f766e; background: rgba(15,118,110,0.08); }
+  .pass-pill.fail { color: #b91c1c; border-color: #b91c1c; background: rgba(185,28,28,0.08); }
+
+  .evidence-heading { margin: 4px 0 12px; font-size: 1.05rem; font-weight: 650; color: var(--navy); }
+
   .proof-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch; }
   .proof-card { border: 1px solid rgba(15,118,110,0.4); border-radius: 6px; padding: 14px 16px; background: #fff; display: flex; flex-direction: column; }
   .proof-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -166,13 +259,8 @@ look-ahead guard: 30 random days, seed 7 · cost 0.05% of the traded value on ev
   .band .marker { position: absolute; top: -3px; width: 3px; height: 14px; background: #111; border-radius: 2px; transform: translateX(-50%); }
   .band .scale { display: flex; justify-content: space-between; margin-top: 4px; color: #64748b; font-size: 0.72rem; }
   .band .scale .cap { max-width: 62%; text-align: center; }
-  .guard-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed rgba(15,118,110,0.25); font-size: 0.9rem; }
-  .guard-line:last-of-type { border-bottom: none; }
-  .guard-target { color: #334155; line-height: 1.25; }
-  .guard-target small { color: #64748b; }
-  .guard-state { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; padding: 3px 10px; border-radius: 10px; border: 1px solid; white-space: nowrap; }
-  .guard-state.ok { color: #0f766e; border-color: #0f766e; background: rgba(15,118,110,0.08); }
-  .guard-state.bad { color: #b91c1c; border-color: #b91c1c; background: rgba(185,28,28,0.08); }
-  #real-run { margin-top: 8px; font-size: 0.84rem; }
-  #real-run td, #real-run th { padding: 5px 8px; }
+
+  .annual-run { margin-top: 0; }
+  .annual-run #real-run { font-size: 0.9rem; }
+  .annual-run #real-run td, .annual-run #real-run th { padding: 6px 10px; }
 </style>
