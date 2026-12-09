@@ -41,7 +41,7 @@ remove extra whitespace is to **measure, not guess**:
 
 1. Give the chart a fixed `height` in its Plotly layout (e.g. `height: 415`).
 2. Keep bottom `margin.b` small (28–40 px) and put the **legend in plain HTML
-   below the chart** (see `dashboard/sections/02_market.html`, class
+   below the chart** (see `dashboard/sections/03_spy_line.html`, class
    `spy-legend`) rather than in Plotly's `legend` — Plotly's legend eats extra
    vertical space and is harder to size.
 3. Verify with a headless render, not by eyeballing:

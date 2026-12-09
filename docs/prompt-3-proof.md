@@ -24,7 +24,7 @@ Find the core: one simple rule that holds most of the money and only trades a fe
 
 Save `results/core.json` with every number, the switches per year (the first buy isn't a switch), the share of time in each ticker, and every switch with its date.
 
-### Dashboard section `03_core`:
+### Dashboard section `07_core`:
 
 - Each engine candidate's trend gap  
 - Each safe candidate's return on the engine's downtrend days with its correlation  
