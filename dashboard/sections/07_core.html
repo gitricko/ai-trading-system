@@ -76,6 +76,9 @@
            "<td class='flag'>" + (r.selected ? "safe" : (r.is_cash ? "cash" : (r.eligible ? "" : "ineligible"))) + "</td></tr>";
   }).join("");
 
+  // Shared plot settings (house style) - must be declared before charts that use it
+  var FONT = { family: "Segoe UI, Helvetica, Arial, sans-serif" };
+
   // --- Step 1: engine candidates bar chart (trend gap) ---
   var engData = D.steps.step1_engine.candidates;
   var engHolder = document.getElementById("eng-chart");
@@ -167,9 +170,6 @@
   var pickedSafe = safeData.find(function(r) { return r.selected; });
   document.getElementById("safe-caption").innerHTML =
     "Annualized return on QQQ's downtrend days, training window · correlation with QQQ must be below 0.5 · dashed line is " + (cashLevel ? cashLevel.ticker : "SGOV") + " · picked: " + (pickedSafe ? pickedSafe.ticker : "—");
-
-  // Shared plot settings (house style)
-  var FONT = { family: "Segoe UI, Helvetica, Arial, sans-serif" };
 
   // --- Step 4 neighbors grouped bar chart (fixed width + resize reflow) ---
   var N = D.steps.step4_neighbors.neighbors;
