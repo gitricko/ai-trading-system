@@ -47,6 +47,7 @@
     <div class="verdict" id="verdict">…</div>
     <div class="cost-block">
       <div class="verdict" id="cost-verdict"></div>
+      <div class="cost-scroll">
       <table class="core-tbl cost-tbl" id="cost-tbl">
         <thead><tr>
           <th>Window</th><th>Cost per side</th><th>Return / yr</th><th>Max drawdown</th>
@@ -54,6 +55,7 @@
         </tr></thead>
         <tbody></tbody>
       </table>
+      </div>
       <p class="caption" id="cost-caption"></p>
     </div>
   </div>
@@ -530,9 +532,13 @@
   .strip-legend .sw.eng { background: #0f766e; }
   .strip-legend .sw.saf { background: #b95518; }
   .cost-block { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(15,118,110,0.3); }
-  /* The card now spans the full grid width; the presenter's 4-row table keeps
-     its own readable proportions instead of spreading across it. */
-  .cost-tbl { margin-top: 8px; font-size: 0.85rem; max-width: 880px; width: 100%; table-layout: fixed; }
+  /* The card spans the full grid width; the presenter's 4-row table keeps its
+     own proportions there instead of spreading out. On a narrow phone the 7
+     columns cannot shrink further without colliding, so the table holds a
+     readable min-width and the wrapper scrolls horizontally rather than
+     spilling one column into the next. */
+  .cost-scroll { max-width: 880px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cost-tbl { margin-top: 8px; font-size: 0.85rem; width: 100%; min-width: 620px; table-layout: fixed; }
   .cost-tbl th, .cost-tbl td { padding: 6px 8px; }
   .cost-tbl th:not(:first-child), .cost-tbl td:not(:first-child) { text-align: right; }
   .cost-tbl th:first-child, .cost-tbl td:first-child { width: 24%; }
