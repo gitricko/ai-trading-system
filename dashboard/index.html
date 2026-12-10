@@ -8190,7 +8190,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
     <p class="caption" id="core-sub"></p>
   </div>
 
-  <div class="core-card">
+  <div class="core-card wide">
     <h3>Steps 5 &amp; 6 — locked test, cost check, core saved</h3>
     <div class="verdict" id="verdict">…</div>
     <div class="cost-block">
@@ -18862,9 +18862,18 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .strip-legend .sw.eng { background: #0f766e; }
   .strip-legend .sw.saf { background: #b95518; }
   .cost-block { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(15,118,110,0.3); }
-  .cost-tbl { margin-top: 8px; font-size: 0.85rem; }
+  /* The card now spans the full grid width; the presenter's 4-row table keeps
+     its own readable proportions instead of spreading across it. */
+  .cost-tbl { margin-top: 8px; font-size: 0.85rem; max-width: 880px; width: 100%; table-layout: fixed; }
   .cost-tbl th, .cost-tbl td { padding: 6px 8px; }
   .cost-tbl th:not(:first-child), .cost-tbl td:not(:first-child) { text-align: right; }
+  .cost-tbl th:first-child, .cost-tbl td:first-child { width: 24%; }
+  .cost-tbl th:nth-child(2), .cost-tbl td:nth-child(2) { width: 14%; }
+  .cost-tbl th:nth-child(3), .cost-tbl td:nth-child(3) { width: 12%; }
+  .cost-tbl th:nth-child(4), .cost-tbl td:nth-child(4) { width: 16%; }
+  .cost-tbl th:nth-child(5), .cost-tbl td:nth-child(5) { width: 15%; }
+  .cost-tbl th:nth-child(6), .cost-tbl td:nth-child(6) { width: 9%; }
+  .cost-tbl th:last-child, .cost-tbl td:last-child { width: 10%; text-align: right; }
   .cost-tbl tr.lock { background: rgba(185,85,32,0.05); }
   .cost-tbl tr.lock th { color: #b95518; }
   .verdict { display: grid; gap: 8px; font-size: 0.92rem; background: #fff; }
@@ -18886,7 +18895,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-10 17:42:32 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-10 20:11:08 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
