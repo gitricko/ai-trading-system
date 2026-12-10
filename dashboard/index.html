@@ -18805,10 +18805,18 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
            "<td>" + usd0(r.end_equity) + "</td></tr>";
   }).join("");
 
+  var costPass = s6.passes;
+  // the sentence comes from the same verdict as the badge, so a FAIL badge can
+  // never sit next to a claim that both windows make money; when it fails, show
+  // each window's own double-cost total return instead of a claim.
+  var costTxt = costPass
+    ? ("both windows still make money at " + (100 * D.cost_per_leg).toFixed(2) +
+       "% and " + (100 * s6.cost).toFixed(2) + "% per side")
+    : ("at " + (100 * s6.cost).toFixed(2) + "% per side   train " + pct(s6.training.total_return) +
+       " · lock " + pct(s6.locked_test.total_return) + " — one or both windows lose money");
   document.getElementById("cost-verdict").innerHTML =
-    "<div><span class='lbl'>Step 6 · cost check (2×)</span> " + badge(s6.passes) +
-    "   <small>both windows still make money at " + (100 * D.cost_per_leg).toFixed(2) +
-    "% and " + (100 * s6.cost).toFixed(2) + "% per side</small></div>";
+    "<div><span class='lbl'>Step 6 · cost check (2×)</span> " + badge(costPass) +
+    "   <small>" + costTxt + "</small></div>";
 
   document.getElementById("cost-caption").innerHTML =
     "Every number above is the run's own, read from <code>results/core.json</code>: the " +
@@ -18878,7 +18886,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-10 16:10:44 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-10 16:24:39 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
