@@ -169,7 +169,7 @@ body.presenting #stage { display: block; }
   <div class="page"><header class="masthead">AI Trading System</header>
   <section class="panel" id="panel-00">
     <h2>Trading System</h2>
-<p class="sub">AI trading system · today is <strong class="accent-teal">2026-12-09</strong></p>
+<p class="sub">AI trading system · today is <strong class="accent-teal">2026-12-10</strong></p>
 <table class="settings">
   <tr><th>Bar size</th><td>daily</td></tr>
   <tr><th>Data</th><td>2020-07-01 to 2026-10-23, Yahoo Finance, split- and dividend-adjusted</td></tr>
@@ -8173,7 +8173,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   </div>
 
   <div class="core-card wide">
-    <h3>Step 4 · neighbors — total return on both windows (all must be green)</h3>
+    <h3>Step 4 · neighbors — annualized return, max drawdown, pass/fail</h3>
     <div id="nbr-chart" class="nbr-wrap"></div>
   </div>
 
@@ -18503,29 +18503,135 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   document.getElementById("safe-caption").innerHTML =
     "Annualized return on " + EN + "'s downtrend days, training window · correlation with " + EN + " must be below 0.5 · dashed line is " + (cashLevel ? cashLevel.ticker : "SGOV") + " · picked: " + (pickedSafe ? pickedSafe.ticker : "—");
 
-  // --- Step 4 neighbors grouped bar chart (fixed width + resize reflow) ---
+  // --- Step 4 neighbors chart: annualized return + max drawdown + pass/fail ---
   var N = D.steps.step4_neighbors.neighbors;
   var nbrHolder = document.getElementById("nbr-chart");
   function nbrWidth() { var w = nbrHolder.clientWidth; return w || 800; }
   var cats = N.map(function (n) { return n.name.replace(/ /g, "\n"); });
-  Plotly.newPlot("nbr-chart", [
-    { name: "training", x: cats, y: N.map(function (n) { return 100 * n.training.total_return; }),
-      type: "bar", marker: { color: "rgba(15,118,110,0.75)" },
+
+  // Training annualized return (solid bars)
+  var trAnnRet = N.map(function (n) { return 100 * n.training.annualized_return; });
+  // Locked test annualized return (outlined/lighter bars)
+  var lkAnnRet = N.map(function (n) { return 100 * n.locked_test.annualized_return; });
+  // Max drawdown as positive values for secondary axis
+  var trMaxDD = N.map(function (n) { return 100 * n.training.max_drawdown; });
+  var lkMaxDD = N.map(function (n) { return 100 * n.locked_test.max_drawdown; });
+  // Pass/fail badges
+  var passes = N.map(function (n) { return n.passes; });
+
+  var nbrTraces = [
+    // Training annualized return - solid teal bars
+    {
+      name: "training",
+      x: cats,
+      y: trAnnRet,
+      type: "bar",
+      marker: { color: "rgba(15,118,110,0.85)", line: { width: 1, color: "rgba(15,118,110,0.9)" } },
+      text: trAnnRet.map(function(v) { return v.toFixed(1) + "%"; }),
+      textposition: "outside",
+      textfont: { size: 11, color: "#1e3a5f" },
       customdata: N.map(function (n) { return "trades " + n.training.trades; }),
-      hovertemplate: "<b>%{y:.1f}%</b><br>%{customdata}<extra>%{fullData.name}</extra>" },
-    { name: "locked test", x: cats, y: N.map(function (n) { return 100 * n.locked_test.total_return; }),
-      type: "bar", marker: { color: "rgba(185,85,32,0.75)" },
+      hovertemplate: "<b>%{x}</b><br>Ann return (training): %{y:.1f}%<br>Max DD: %{customdata2:.1f}%<br>%{customdata}<extra></extra>",
+      customdata2: trMaxDD,
+      offsetgroup: 0,
+      yaxis: "y"
+    },
+    // Locked test annualized return - outlined bronze bars
+    {
+      name: "locked test",
+      x: cats,
+      y: lkAnnRet,
+      type: "bar",
+      marker: { color: "rgba(185,85,32,0.35)", line: { width: 2, color: "rgba(185,85,32,0.9)" } },
+      text: lkAnnRet.map(function(v) { return v.toFixed(1) + "%"; }),
+      textposition: "outside",
+      textfont: { size: 11, color: "#1e3a5f" },
       customdata: N.map(function (n) { return "trades " + n.locked_test.trades; }),
-      hovertemplate: "<b>%{y:.1f}%</b><br>%{customdata}<extra>%{fullData.name}</extra>" },
-  ], {
-    width: nbrWidth(), height: 340,
-    margin: { l: 50, r: 15, t: 30, b: 120 },
+      hovertemplate: "<b>%{x}</b><br>Ann return (locked): %{y:.1f}%<br>Max DD: %{customdata2:.1f}%<br>%{customdata}<extra></extra>",
+      customdata2: lkMaxDD,
+      offsetgroup: 1,
+      yaxis: "y"
+    },
+    // Training max drawdown - red markers on secondary axis
+    {
+      name: "training max DD",
+      x: cats,
+      y: trMaxDD,
+      type: "scatter",
+      mode: "markers",
+      marker: { color: "#b91c1c", size: 10, symbol: "diamond" },
+      hovertemplate: "<b>%{x}</b><br>Max drawdown (training): %{y:.1f}%<extra></extra>",
+      showlegend: true,
+      legendgroup: "dd",
+      legendgrouptitle: { text: "Max drawdown" },
+      yaxis: "y2"
+    },
+    // Locked test max drawdown - red markers (hollow) on secondary axis
+    {
+      name: "locked test max DD",
+      x: cats,
+      y: lkMaxDD,
+      type: "scatter",
+      mode: "markers",
+      marker: { color: "#b91c1c", size: 10, symbol: "diamond-open" },
+      hovertemplate: "<b>%{x}</b><br>Max drawdown (locked): %{y:.1f}%<extra></extra>",
+      showlegend: true,
+      legendgroup: "dd",
+      yaxis: "y2"
+    }
+  ];
+
+  // Add pass/fail annotations above each bar group
+  var annotations = [];
+  for (var i = 0; i < N.length; i++) {
+    var maxY = Math.max(trAnnRet[i], lkAnnRet[i]);
+    annotations.push({
+      x: cats[i],
+      y: maxY + 2,
+      text: passes[i] ? "\u2713" : "\u2717",
+      font: { size: 18, color: passes[i] ? "#0f766e" : "#b91c1c", weight: "bold" },
+      showarrow: false,
+      yshift: 5
+    });
+  }
+
+  var nbrLayout = {
+    width: nbrWidth(),
+    height: 380,
+    margin: { l: 60, r: 80, t: 40, b: 130 },
     barmode: "group",
-    yaxis: { title: "total return %", gridcolor: "rgba(15,118,110,0.15)" },
+    bargap: 0.25,
+    bargroupgap: 0.1,
+    yaxis: {
+      title: "Annualized return %",
+      gridcolor: "rgba(15,118,110,0.15)",
+      zerolinecolor: "rgba(15,118,110,0.3)",
+      zerolinewidth: 1,
+      side: "left"
+    },
+    yaxis2: {
+      title: "Max drawdown %",
+      overlaying: "y",
+      side: "right",
+      showgrid: false,
+      zeroline: false,
+      rangemode: "tozero"
+    },
     xaxis: { tickangle: -35, font: { size: 11 } },
-    legend: { orientation: "h", y: 1.12, x: 0 },
+    legend: { orientation: "h", y: 1.18, x: 0 },
     font: FONT,
-  }, { displayModeBar: false });
+    annotations: annotations
+  };
+
+  Plotly.newPlot("nbr-chart", nbrTraces, nbrLayout, { displayModeBar: false });
+
+  // Caption for neighbors chart - avoid duplicate ID on rebuild
+  var nbrChartEl = document.querySelector("#nbr-chart");
+  var existingCaption = document.getElementById("nbr-caption");
+  if (existingCaption) existingCaption.remove();
+  nbrChartEl.insertAdjacentHTML("afterend",
+    '<p class="caption" id="nbr-caption">Annualized return on training window (solid) and locked test (outline) for each neighbor variant; red diamonds = max drawdown (training solid, locked hollow) on right axis; green check = both windows profitable after costs</p>'
+  );
 
   // --- The core, one panel PER WINDOW ------------------------------
   // Each window is its own independent run from $100k (house rule). So each
@@ -18652,7 +18758,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .core-tbl tr.chosen td.flag { color: #0a4f4a; }
   .muted { color: #64748b; font-size: 0.85em; font-style: normal; }
   .runs-note { color: #475569; font-size: 0.85rem; line-height: 1.45; margin: -4px 0 10px; }
-  .nbr-wrap { width: 100%; height: 340px; }
+  .nbr-wrap { width: 100%; height: 380px; }
   .runs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 8px; }
   .run { border: 1px solid rgba(15,118,110,0.25); border-radius: 6px; padding: 8px 10px; overflow: hidden; min-width: 0; }
   .run.lock { border-color: rgba(185,85,32,0.45); background: rgba(185,85,32,0.03); }
@@ -18682,7 +18788,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-09 23:48:53 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-10 01:28:09 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
