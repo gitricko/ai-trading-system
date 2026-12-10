@@ -18684,7 +18684,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
       name: "training", line: { color: "#0f766e", width: 1.7 },
       hovertemplate: "%{x|%b %-d, %Y}<br>training equity: $%{y:,.0f}<extra></extra>" },
     { x: lkDates, y: lkVals, xaxis: "x", yaxis: "y", type: "scatter", mode: "lines",
-      name: "locked test", line: { color: "#0f766e", width: 1.7, dash: "dash" },
+      name: "locked test", line: { color: "#0f766e", width: 1.7 },
       hovertemplate: "%{x|%b %-d, %Y}<br>locked test equity: $%{y:,.0f}<extra></extra>" },
     { x: trDates, y: trDD, xaxis: "x2", yaxis: "y2", type: "scatter", mode: "lines",
       line: { color: "#b95518", width: 1.1 }, fill: "tozeroy", fillcolor: "rgba(185,85,32,0.20)",
@@ -18856,7 +18856,9 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .core-legend .li em { color: #64748b; font-style: normal; font-size: 0.95em; }
   .core-legend .sw { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
   .core-legend .sw.eq-tr { background: #0f766e; }
-  .core-legend .sw.eq-lk { background: repeating-linear-gradient(90deg, #0f766e 0 6px, #7fb3ad 6px 9px); }
+  /* both equity lines are solid now; the shaded locked-test region and the
+     dotted boundary are what tell the two stretches apart */
+  .core-legend .sw.eq-lk { background: #0f766e; }
   .core-legend .sw.band { height: 12px; width: 16px; border-radius: 2px;
     background: rgba(100,116,139,0.13); border: 1px solid rgba(100,116,139,0.35); }
   .strip-legend { font-size: 0.8rem; color: #334155; margin-top: 6px; padding-left: 4px; }
@@ -18901,7 +18903,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-10 21:47:45 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-10 22:44:20 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
