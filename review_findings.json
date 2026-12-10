@@ -1,12 +1,30 @@
 {
   "findings": [
     {
-      "id": "nbr-5",
+      "id": "nbr-6",
       "severity": "error",
       "file": "dashboard/sections/07_core.html",
-      "line": 200,
-      "description": "The hovertemplate uses %{customdata2:.1f}% but customdata2 is not a valid Plotly attribute. Plotly only supports customdata (as an array), referenced as %{customdata[0]}, %{customdata[1]}, etc. This will cause the hover to show 'undefined' for Max DD values on both bar traces (training and locked test). Occurs at lines 200 and 218 in the hovertemplate strings, and lines 204 and 222 where customdata2 is assigned.",
+      "line": 184,
+      "description": "Max drawdown values are plotted as positive numbers (27.9%, 22.6%, etc.) on the secondary y-axis. The comment on line 183 says 'Max drawdown as positive values for secondary axis' but this contradicts standard financial convention and the presenter's format which shows -28.4% for the 100-day line. The scatter markers extend UPWARD from zero (positive), when they should extend DOWNWARD (negative). Fix: change lines 184-185 to use negative values: `return -100 * n.training.max_drawdown` and `return -100 * n.locked_test.max_drawdown`. Also affects hovertemplates on scatter traces (lines 226-245) which will automatically show the negative sign.",
       "action": "auto-fix",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-7",
+      "severity": "error",
+      "file": "dashboard/sections/07_core.html",
+      "line": 284,
+      "description": "Secondary y-axis (`yaxis2`) has `rangemode: \"tozero\"` which forces the axis to start at 0. With the current positive drawdown values this shows markers going up from zero, but once drawdown is corrected to negative (nbr-6), this must be changed to `rangemode: \"normal\"` or removed so the axis spans from 0 down to the most negative drawdown value (~-35%).",
+      "action": "auto-fix",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-8",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 181,
+      "description": "The x-axis category labels use `n.name.replace(/ /g, '\\n')` which inserts literal newlines. Plotly handles this but the labels may still overlap at narrow widths (e.g., '50/200 golden cross'). The existing `tickangle: -35` and `font.size: 11` help. Consider `tickfont.size: 10` or abbreviating long names if overlap persists in practice.",
+      "action": "no-op",
       "review_scope": "source"
     }
   ],
@@ -18,8 +36,8 @@
     "docs/images/neighbors/original.png"
   ],
   "tested": [],
-  "testing_summary": "Reviewed the implementation against user intent and verified data correctness from results/core.json. All 5 intent requirements are satisfied. Found one critical bug in hovertemplate using invalid Plotly attribute customdata2.",
-  "risk_level": "low",
-  "risk_rationale": "The change is well-bounded and matches the user intent. The only defect is a single incorrect Plotly attribute (customdata2) that will cause hover to show 'undefined' for max drawdown values. This is a straightforward auto-fix. The secondary Y-axis implementation, bar value labels, pass/fail badges, and caption guard are all correctly implemented.",
+  "testing_summary": "Reviewed the Step 4 neighbors chart implementation against user intent and verified data flow from core.json. The fix in c45baf6 resolved the customdata2 bug (nbr-5). However, two critical bugs remain: (1) max drawdown sign convention is opposite to presenter/standard (positive vs negative), (2) secondary axis rangemode needs update when sign is corrected. The implementation otherwise satisfies all 5 user intent requirements: annualized return bars, secondary axis for drawdown, pass/fail badges, updated caption, locked test as outlined bars.",
+  "risk_level": "medium",
+  "risk_rationale": "Two functional bugs (drawdown sign, rangemode) will produce visibly incorrect output (inverted drawdown markers extending upward instead of downward) but don't crash. Fix is straightforward. The chart structure correctly implements the presenter's format.",
   "risk_scope": "source-or-external"
 }
