@@ -1,15 +1,49 @@
 {
-  "findings": [],
+  "findings": [
+    {
+      "id": "nbr-5",
+      "severity": "error",
+      "file": "dashboard/sections/07_core.html",
+      "line": 202,
+      "description": "Invalid Plotly property `customdata2` used in bar traces (lines 202-203, 218-219). Plotly only supports `customdata` (array), not `customdata2`. The hovertemplate references `%{customdata2:.1f}%` which will not render the max drawdown values in tooltips - they will appear as literal text or empty. Fix: combine trades and max_dd into a single `customdata` array of arrays, e.g., `customdata: N.map(n => [\"trades \" + n.training.trades, 100 * n.training.max_drawdown])` and use `%{customdata[0]}` and `%{customdata[1]:.1f}%` in hovertemplate.",
+      "action": "auto-fix",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-6",
+      "severity": "error",
+      "file": "dashboard/sections/07_core.html",
+      "line": 185,
+      "description": "Max drawdown values are plotted as positive numbers (27.9%, 22.6%, etc.) on the secondary y-axis with `rangemode: \"tozero\"`, causing markers to extend UPWARD from zero. This contradicts the presenter's format (which shows -28.4%) and standard financial convention where drawdown is a negative value (loss from peak). The secondary axis should display negative values (0 down to -35%) with `rangemode: \"normal\"`, and the scatter traces should use negative `y` values: `return -100 * n.training.max_drawdown`. This affects both training (line 185) and locked test (line 186) drawdown series, and their scatter markers (lines 226-250).",
+      "action": "auto-fix",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-7",
+      "severity": "warning",
+      "file": "dashboard/sections/07_core.html",
+      "line": 273,
+      "description": "Secondary y-axis (`yaxis2`) has `rangemode: \"tozero\"` which forces the axis to start at 0. With the current positive drawdown values this works, but once drawdown is corrected to negative (finding nbr-6), this must be changed to `rangemode: \"normal\"` or removed so the axis spans from 0 down to the most negative drawdown value (~-35%).",
+      "action": "auto-fix",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-8",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 206,
+      "description": "The x-axis category labels use `n.name.replace(/ /g, '\\n')` which inserts literal newlines. Plotly handles this but the labels may still overlap at narrow widths (e.g., '50/200 golden cross'). The existing `tickangle: -35` and `font.size: 11` help. Consider `tickfont.size: 10` or abbreviating long names if overlap persists in practice.",
+      "action": "no-op",
+      "review_scope": "source"
+    }
+  ],
   "reviewed_paths": [
-    "dashboard/index.html",
     "dashboard/sections/07_core.html",
-    "docs/images/pick-charts/before.png",
-    "docs/images/pick-charts/original-engine.png",
-    "docs/images/pick-charts/original-safe.png"
+    "dashboard/index.html"
   ],
   "tested": [],
-  "testing_summary": "Verified FONT variable declaration order in both source (07_core.html) and built artifact (index.html). The FONT declaration now precedes all usages. Built dashboard to confirm rebuild works.",
-  "risk_level": "low",
-  "risk_rationale": "The change is a straightforward fix for a JavaScript ReferenceError (FONT used before declaration). The fix moves the FONT variable declaration before the chart layouts that reference it. Both the source section and the generated dashboard/index.html have been corrected and verified. The three PNG files in docs/images/pick-charts/ are reference images added with the feature and do not affect functionality.",
+  "testing_summary": "Reviewed the Step 4 neighbors chart implementation against user intent and verified data flow from core.json. Identified two critical bugs: (1) invalid Plotly customdata2 property that breaks hover tooltips for max drawdown, (2) max drawdown sign convention opposite to presenter/standard (positive vs negative). Also noted secondary axis rangemode needs update when sign is corrected. The implementation otherwise satisfies all 5 user intent requirements: annualized return bars, secondary axis for drawdown, pass/fail badges, updated caption, locked test as outlined bars.",
+  "risk_level": "medium",
+  "risk_rationale": "Two functional bugs (customdata2, drawdown sign) will produce visibly incorrect output (missing tooltip data, inverted drawdown markers) but don't crash. Fix is straightforward. The chart structure correctly implements the presenter's format.",
   "risk_scope": "source-or-external"
 }

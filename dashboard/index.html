@@ -18530,9 +18530,8 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
       text: trAnnRet.map(function(v) { return v.toFixed(1) + "%"; }),
       textposition: "outside",
       textfont: { size: 11, color: "#1e3a5f" },
-      customdata: N.map(function (n) { return "trades " + n.training.trades; }),
-      hovertemplate: "<b>%{x}</b><br>Ann return (training): %{y:.1f}%<br>Max DD: %{customdata2:.1f}%<br>%{customdata}<extra></extra>",
-      customdata2: trMaxDD,
+      customdata: N.map(function (n, i) { return ["trades " + n.training.trades, trMaxDD[i]]; }),
+      hovertemplate: "<b>%{x}</b><br>Ann return (training): %{y:.1f}%<br>Max DD: %{customdata[1]:.1f}%<br>%{customdata[0]}<extra></extra>",
       offsetgroup: 0,
       yaxis: "y"
     },
@@ -18546,9 +18545,8 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
       text: lkAnnRet.map(function(v) { return v.toFixed(1) + "%"; }),
       textposition: "outside",
       textfont: { size: 11, color: "#1e3a5f" },
-      customdata: N.map(function (n) { return "trades " + n.locked_test.trades; }),
-      hovertemplate: "<b>%{x}</b><br>Ann return (locked): %{y:.1f}%<br>Max DD: %{customdata2:.1f}%<br>%{customdata}<extra></extra>",
-      customdata2: lkMaxDD,
+      customdata: N.map(function (n, i) { return ["trades " + n.locked_test.trades, lkMaxDD[i]]; }),
+      hovertemplate: "<b>%{x}</b><br>Ann return (locked): %{y:.1f}%<br>Max DD: %{customdata[1]:.1f}%<br>%{customdata[0]}<extra></extra>",
       offsetgroup: 1,
       yaxis: "y"
     },
@@ -18788,7 +18786,7 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
   .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-10 01:28:09 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-10 01:51:21 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>

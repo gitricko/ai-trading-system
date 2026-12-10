@@ -1,0 +1,25 @@
+{
+  "findings": [
+    {
+      "id": "nbr-5",
+      "severity": "error",
+      "file": "dashboard/sections/07_core.html",
+      "line": 200,
+      "description": "The hovertemplate uses %{customdata2:.1f}% but customdata2 is not a valid Plotly attribute. Plotly only supports customdata (as an array), referenced as %{customdata[0]}, %{customdata[1]}, etc. This will cause the hover to show 'undefined' for Max DD values on both bar traces (training and locked test). Occurs at lines 200 and 218 in the hovertemplate strings, and lines 204 and 222 where customdata2 is assigned.",
+      "action": "auto-fix",
+      "review_scope": "source"
+    }
+  ],
+  "reviewed_paths": [
+    "dashboard/sections/07_core.html",
+    "dashboard/index.html",
+    "docs/images/neighbors/after.png",
+    "docs/images/neighbors/before.png",
+    "docs/images/neighbors/original.png"
+  ],
+  "tested": [],
+  "testing_summary": "Reviewed the implementation against user intent and verified data correctness from results/core.json. All 5 intent requirements are satisfied. Found one critical bug in hovertemplate using invalid Plotly attribute customdata2.",
+  "risk_level": "low",
+  "risk_rationale": "The change is well-bounded and matches the user intent. The only defect is a single incorrect Plotly attribute (customdata2) that will cause hover to show 'undefined' for max drawdown values. This is a straightforward auto-fix. The secondary Y-axis implementation, bar value labels, pass/fail badges, and caption guard are all correctly implemented.",
+  "risk_scope": "source-or-external"
+}
