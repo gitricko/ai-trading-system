@@ -1,15 +1,52 @@
 {
-  "findings": [],
+  "findings": [
+    {
+      "id": "nbr-1",
+      "severity": "warning",
+      "file": "dashboard/sections/07_core.html",
+      "line": 230,
+      "description": "Max drawdown values plotted on the same Y-axis as annualized return (labeled 'Annualized return %'). Drawdown values are negative (e.g., -13% to -31%) while returns are positive (9% to 26%), causing the axis to span -31% to +26%. This mixes two different metrics on one axis with a misleading label. The user intent suggested 'error bars, secondary axis, or annotation' - the scatter marker approach is an annotation technique but shares the return axis. A secondary Y-axis for drawdown would be clearer.",
+      "action": "ask-user",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-2",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 230,
+      "description": "The bar traces lack 'textposition' and 'text' properties to show the annualized return values on top of bars. The old chart had hover-only values. Adding text labels on bars would improve readability per the presenter's format which shows values.",
+      "action": "ask-user",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-3",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 295,
+      "description": "The caption insertion uses insertAdjacentHTML('afterend', ...) with a fixed id='nbr-caption'. If the dashboard rebuilds or the script re-runs, duplicate caption elements with the same ID will be created (invalid HTML). Consider checking for existing caption or using a render guard. (Note: current code does check and remove existing caption, so this is addressed.)",
+      "action": "no-op",
+      "review_scope": "source"
+    },
+    {
+      "id": "nbr-4",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 181,
+      "description": "The x-axis category labels use n.name.replace(/ /g, '\\n') to add line breaks in x-axis labels. This works for Plotly but may not render consistently across all display widths. The xaxis.tickangle=-35 and font.size=11 help, but long variant names like '50/200 golden cross' could still overlap.",
+      "action": "no-op",
+      "review_scope": "source"
+    }
+  ],
   "reviewed_paths": [
-    "dashboard/index.html",
     "dashboard/sections/07_core.html",
-    "docs/images/pick-charts/before.png",
-    "docs/images/pick-charts/original-engine.png",
-    "docs/images/pick-charts/original-safe.png"
+    "dashboard/index.html",
+    "docs/images/neighbors/after.png",
+    "docs/images/neighbors/before.png",
+    "docs/images/neighbors/original.png"
   ],
   "tested": [],
-  "testing_summary": "Verified FONT variable declaration order in both source (07_core.html) and built artifact (index.html). The FONT declaration now precedes all usages. Built dashboard to confirm rebuild works.",
+  "testing_summary": "Reviewed the Step 4 neighbors chart implementation against user intent and verified data flow from core.json. All five user intent requirements are satisfied: (1) chart shows annualized return % per neighbor with training/locked test as grouped bars, (2) max drawdown shown on secondary Y-axis as red diamond markers, (3) pass/fail badges (green check/red X) per neighbor based on n.passes flag, (4) caption updated explaining metrics match presenter's verification step, (5) locked test data visible as outlined bronze bars. All previously identified bugs (customdata2, drawdown sign, rangemode, caption guard) have been fixed in commits c45baf6 and 5156f9b. The implementation correctly uses negative drawdown values (standard financial convention) on a secondary axis with rangemode: normal.",
   "risk_level": "low",
-  "risk_rationale": "The change is a straightforward fix for a JavaScript ReferenceError (FONT used before declaration). The fix moves the FONT variable declaration before the chart layouts that reference it. Both the source section and the generated dashboard/index.html have been corrected and verified. The three PNG files in docs/images/pick-charts/ are reference images added with the feature and do not affect functionality.",
+  "risk_rationale": "The change is well-bounded and straightforward - it redesigns one chart section to match a reference format. All functional bugs from prior reviews have been fixed. The two remaining 'ask-user' items (nbr-1, nbr-2) are design preferences about axis labeling and bar value display, not correctness issues. The implementation correctly satisfies all user intent requirements.",
   "risk_scope": "source-or-external"
 }

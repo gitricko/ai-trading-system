@@ -28,7 +28,7 @@ Save `results/core.json` with every number, the switches per year (the first buy
 
 - Each engine candidate's trend gap  
 - Each safe candidate's return on the engine's downtrend days with its correlation  
-- The neighbors as a bar chart  
+- The neighbors: annualized return % (training solid, locked test outlined), max drawdown on right axis (training solid diamond, locked hollow), pass/fail badges  
 - The core on both windows as one equity curve with the drawdown underneath, the locked test shaded and labeled "locked test", and a strip under it showing what it held each day  
 - The cost check
 

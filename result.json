@@ -1,0 +1,3 @@
+{
+  "summary": "Fixed missing axis titles in all dashboard charts by using Plotly object syntax for axis titles"
+}
