@@ -103,7 +103,7 @@
     width: engWidth(),
     height: 280,
     margin: { l: 50, r: 20, t: 30, b: 50 },
-    yaxis: { title: "Trend gap %", gridcolor: "rgba(15,118,110,0.15)", zerolinecolor: "rgba(15,118,110,0.3)" },
+    yaxis: { title: { text: "Trend gap %" }, gridcolor: "rgba(15,118,110,0.15)", zerolinecolor: "rgba(15,118,110,0.3)" },
     xaxis: { tickfont: { size: 12 } },
     font: FONT,
     bargap: 0.4
@@ -157,7 +157,7 @@
     width: safeWidth(),
     height: 280,
     margin: { l: 50, r: 20, t: 30, b: 50 },
-    yaxis: { title: "Ann return on " + EN + " downtrend %", gridcolor: "rgba(185,85,32,0.15)", zerolinecolor: "rgba(185,85,32,0.3)" },
+    yaxis: { title: { text: "Ann return on " + EN + " downtrend %" }, gridcolor: "rgba(185,85,32,0.15)", zerolinecolor: "rgba(185,85,32,0.3)" },
     xaxis: { tickfont: { size: 12 } },
     font: FONT,
     bargap: 0.4,
@@ -269,14 +269,14 @@
     bargap: 0.25,
     bargroupgap: 0.1,
     yaxis: {
-      title: "Annualized return %",
+      title: { text: "Annualized return %" },
       gridcolor: "rgba(15,118,110,0.15)",
       zerolinecolor: "rgba(15,118,110,0.3)",
       zerolinewidth: 1,
       side: "left"
     },
     yaxis2: {
-      title: "Max drawdown %",
+      title: { text: "Max drawdown %" },
       overlaying: "y",
       side: "right",
       showgrid: false,
