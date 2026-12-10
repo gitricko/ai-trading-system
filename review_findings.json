@@ -1,14 +1,27 @@
 {
-  "findings": [],
+  "findings": [
+    {
+      "id": "drawdown-negative-display",
+      "severity": "info",
+      "file": "dashboard/sections/07_core.html",
+      "line": 472,
+      "description": "Cost table and caption render max drawdown as negative percentage (e.g., '-23.8%') via pct(-r.max_drawdown). The JSON stores max_drawdown as positive decimal (0.237972). This matches the presenter's cost-check table (cost-yt.png) and the neighbors chart convention (Step 4 plots -100 * max_drawdown on secondary axis). The user explicitly declined fixing this in Round 2, confirming it's a deliberate design choice. No action needed.",
+      "action": "no-op",
+      "review_scope": "source"
+    }
+  ],
   "reviewed_paths": [
+    "dashboard/index.html",
+    "dashboard/sections/07_core.html",
     "docs/images/core-view/after.png",
     "docs/images/core-view/before.png",
     "docs/images/core-view/cost-yt.png",
-    "docs/images/core-view/original.png"
+    "docs/images/core-view/original.png",
+    "review_findings.json"
   ],
   "tested": [],
-  "testing_summary": "The four PNG files in docs/images/core-view/ are documentation/reference images (before/after screenshots and presenter's reference tables). They are not referenced by any code, have no behavioral impact, and are clean additions to the repository.",
+  "testing_summary": "Verified implementation against user intent and results/core.json. All numbers in the cost table cross-check correctly: training @ 0.05% (21.4%/yr, 23.8% DD, 0.90 R/DD, 16 trades, $178,596), training @ 0.10% (20.8%/yr, 23.9% DD, 0.87 R/DD, 16 trades, $175,759), locked test @ 0.05% (34.3%/yr, 14.4% DD, 2.38 R/DD, 11 trades, $170,090), locked test @ 0.10% (33.5%/yr, 14.5% DD, 2.31 R/DD, 11 trades, $168,227). Single canvas chart correctly plots both equity curves on shared time axis with independent $100k baselines, per-window drawdowns, holding strips, shaded locked-test region, and dotted boundary line. Caption correctly states presentation-only shared canvas. Locked test equity line correctly uses dash property matching legend. Four PNG files are documentation assets with no code impact. review_findings.json updated to reflect current state.",
   "risk_level": "low",
-  "risk_rationale": "The image files are pure documentation assets with no code references or runtime impact.",
+  "risk_rationale": "The change is well-bounded and straightforward - it replaces two stacked panels with a single presenter-style canvas and adds the full cost-check table. All functional requirements from user intent are satisfied. All numbers cross-verify against results/core.json. The only noted convention (negative drawdown display) was explicitly confirmed as intentional by the user in Round 2.",
   "risk_scope": "source-or-external"
 }
