@@ -8154,6 +8154,8 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
 
   <div class="core-card">
     <h3>Step 1 · engine candidates — trend gap</h3>
+    <div id="eng-chart" class="chart-wrap"></div>
+    <p class="caption" id="eng-caption"></p>
     <table class="core-tbl" id="eng-tbl">
       <thead><tr><th>ticker</th><th>trend gap</th><th></th></tr></thead>
       <tbody></tbody>
@@ -8162,6 +8164,8 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
 
   <div class="core-card">
     <h3>Step 2 · safe candidates — return on the engine's downtrend days</h3>
+    <div id="safe-chart" class="chart-wrap"></div>
+    <p class="caption" id="safe-caption"></p>
     <table class="core-tbl" id="safe-tbl">
       <thead><tr><th>ticker</th><th>ann ret</th><th>corr w/ engine</th><th></th></tr></thead>
       <tbody></tbody>
@@ -18404,8 +18408,100 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
            "<td class='flag'>" + (r.selected ? "safe" : (r.is_cash ? "cash" : (r.eligible ? "" : "ineligible"))) + "</td></tr>";
   }).join("");
 
-  // Shared plot settings (house style)
+  // Shared plot settings (house style) - must be declared before charts that use it
   var FONT = { family: "Segoe UI, Helvetica, Arial, sans-serif" };
+
+  // --- Step 1: engine candidates bar chart (trend gap) ---
+  var engData = D.steps.step1_engine.candidates;
+  var engHolder = document.getElementById("eng-chart");
+  var engWidth = function() { var w = engHolder.clientWidth; return w || 600; };
+
+  var engTrace = {
+    x: engData.map(function(r) { return r.ticker; }),
+    y: engData.map(function(r) { return r.trend_gap * 100; }),
+    type: "bar",
+    marker: {
+      color: engData.map(function(r) { return r.selected ? "rgba(15,118,110,0.9)" : "rgba(15,118,110,0.4)"; }),
+      line: { width: 1, color: "rgba(15,118,110,0.8)" }
+    },
+    text: engData.map(function(r) { return (r.trend_gap * 100).toFixed(1) + "%"; }),
+    textposition: "outside",
+    textfont: { size: 12, color: "#1e3a5f" },
+    hovertemplate: "<b>%{x}</b><br>Trend gap: %{y:.1f}%<extra></extra>",
+    showlegend: false
+  };
+
+  var engLayout = {
+    width: engWidth(),
+    height: 280,
+    margin: { l: 50, r: 20, t: 30, b: 50 },
+    yaxis: { title: "Trend gap %", gridcolor: "rgba(15,118,110,0.15)", zerolinecolor: "rgba(15,118,110,0.3)" },
+    xaxis: { tickfont: { size: 12 } },
+    font: FONT,
+    bargap: 0.4
+  };
+
+  Plotly.newPlot("eng-chart", [engTrace], engLayout, { displayModeBar: false });
+
+  // Caption for engine chart
+  var maxEng = engData.reduce(function(a, b) { return (a.trend_gap > b.trend_gap) ? a : b; });
+  document.getElementById("eng-caption").innerHTML =
+    "Trend gap, training window: annualized return on its uptrend days minus its downtrend days · biggest wins: " + maxEng.ticker;
+
+  // --- Step 2: safe candidates bar chart (ann return on engine downtrend days) ---
+  var safeData = D.steps.step2_safe.candidates;
+  var safeHolder = document.getElementById("safe-chart");
+  var safeWidth = function() { var w = safeHolder.clientWidth; return w || 600; };
+
+  var safeTrace = {
+    x: safeData.map(function(r) { return r.ticker; }),
+    y: safeData.map(function(r) { return r.ann_return_on_downtrend * 100; }),
+    type: "bar",
+    marker: {
+      color: safeData.map(function(r) {
+        if (r.selected) return "rgba(185,85,32,0.9)";
+        if (r.is_cash) return "rgba(30,58,95,0.4)";
+        return r.eligible ? "rgba(185,85,32,0.4)" : "rgba(150,150,150,0.4)";
+      }),
+      line: { width: 1, color: "rgba(185,85,32,0.8)" }
+    },
+    text: safeData.map(function(r) { return r.daily_corr_with_engine.toFixed(2); }),
+    textposition: "outside",
+    textfont: { size: 12, color: "#1e3a5f" },
+    hovertemplate: "<b>%{x}</b><br>Ann return on downtrend: %{y:.1f}%<br>Corr w/ engine: %{text}<extra></extra>",
+    showlegend: false
+  };
+
+  // Dashed reference line at cash ticker level
+  var cashLevel = safeData.find(function(r) { return r.is_cash; });
+  var shapes = [];
+  if (cashLevel) {
+    shapes.push({
+      type: "line",
+      x0: -0.5, x1: safeData.length - 0.5,
+      y0: cashLevel.ann_return_on_downtrend * 100, y1: cashLevel.ann_return_on_downtrend * 100,
+      line: { color: "rgba(30,58,95,0.7)", width: 2, dash: "dash" },
+      layer: "below"
+    });
+  }
+
+  var safeLayout = {
+    width: safeWidth(),
+    height: 280,
+    margin: { l: 50, r: 20, t: 30, b: 50 },
+    yaxis: { title: "Ann return on " + EN + " downtrend %", gridcolor: "rgba(185,85,32,0.15)", zerolinecolor: "rgba(185,85,32,0.3)" },
+    xaxis: { tickfont: { size: 12 } },
+    font: FONT,
+    bargap: 0.4,
+    shapes: shapes
+  };
+
+  Plotly.newPlot("safe-chart", [safeTrace], safeLayout, { displayModeBar: false });
+
+  // Caption for safe asset chart
+  var pickedSafe = safeData.find(function(r) { return r.selected; });
+  document.getElementById("safe-caption").innerHTML =
+    "Annualized return on " + EN + "'s downtrend days, training window · correlation with " + EN + " must be below 0.5 · dashed line is " + (cashLevel ? cashLevel.ticker : "SGOV") + " · picked: " + (pickedSafe ? pickedSafe.ticker : "—");
 
   // --- Step 4 neighbors grouped bar chart (fixed width + resize reflow) ---
   var N = D.steps.step4_neighbors.neighbors;
@@ -18514,6 +18610,9 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
     Plotly.relayout("lk-eq", { width: wLk });
     Plotly.relayout("lk-dd", { width: wLk });
     Plotly.relayout("lk-strip", { width: wLk });
+    // New charts
+    Plotly.relayout("eng-chart", { width: engWidth() });
+    Plotly.relayout("safe-chart", { width: safeWidth() });
   }
   window.addEventListener("load", relayoutAll);
   window.addEventListener("resize", relayoutAll);
@@ -18578,9 +18677,12 @@ traded value on every buy and every sell · $100,000 starting money · 1,500 fak
     .core-card.wide { grid-column: span 1; }
     .verdict .lbl { min-width: 150px; }
   }
+
+  .chart-wrap { width: 100%; min-height: 280px; margin-bottom: 6px; }
+  .caption { margin: 4px 0 10px; font-size: 0.8rem; color: #475569; line-height: 1.4; }
 </style>
   </section>
-  <footer class="colophon">built 2026-12-09 17:15:36 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
+  <footer class="colophon">built 2026-12-09 23:48:53 UTC &middot; if this dashboard looks stale, check that this timestamp is fresh </footer>
   </div>
 
 <div id="stage" aria-hidden="true"><div class="stage-inner"></div><div class="stage-count"></div></div>
